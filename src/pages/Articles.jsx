@@ -439,17 +439,24 @@ export default function Articles() {
       window.alert(err.message || 'Impossible de préparer la sauvegarde.');
       return;
     }
-    if (!window.confirm(`Sauvegarde de ${info.total} photos en ${info.lots} fichier(s) ZIP. Votre navigateur peut demander d'autoriser plusieurs téléchargements : acceptez. Laissez cette page ouverte jusqu'à la fin. Continuer ?`)) return;
+    const reponse = window.prompt(
+      `Sauvegarde de ${info.total} photos en ${info.lots} fichier(s) ZIP.\n\nVotre navigateur peut demander d'autoriser plusieurs téléchargements : acceptez. Laissez cette page ouverte jusqu'à la fin.\n\nÀ partir de quel fichier commencer ? (1 pour tout télécharger ; indiquez par exemple 13 pour reprendre une sauvegarde interrompue)`,
+      '1',
+    );
+    if (reponse === null) return;
+    const premierLot = Math.min(Math.max(parseInt(reponse, 10) || 1, 1), info.lots);
     setSauvegardePhotosEnCours(true);
     const date = new Date().toISOString().slice(0, 10);
+    let dernierLotEssaye = premierLot;
     try {
-      for (let lot = 1; lot <= info.lots; lot += 1) {
+      for (let lot = premierLot; lot <= info.lots; lot += 1) {
+        dernierLotEssaye = lot;
         setProgressionSauvegarde(`Fichier ${lot}/${info.lots}…`);
         await telechargerFichierAvecAuth(`/articles/sauvegarde-photos?lot=${lot}`, `photos-articles-${date}-lot${lot}sur${info.lots}.zip`);
       }
-      window.alert(`Sauvegarde terminée : ${info.lots} fichier(s) ZIP téléchargé(s) dans votre dossier Téléchargements. Vérifiez que vous avez bien ${info.lots} fichier(s) « photos-articles-${date}-lot… ».`);
+      window.alert(`Sauvegarde terminée (fichiers ${premierLot} à ${info.lots}). Vérifiez que votre dossier Téléchargements contient bien les ${info.lots} fichiers « photos-articles-…-lot…sur${info.lots}.zip », du premier au dernier.`);
     } catch (err) {
-      window.alert(`La sauvegarde s'est arrêtée (${err.message || 'erreur'}). Les fichiers déjà téléchargés sont valables ; relancez pour tout refaire.`);
+      window.alert(`La sauvegarde s'est arrêtée (${err.message || 'erreur'}) pendant le fichier ${dernierLotEssaye}. Les fichiers déjà téléchargés sont valables : relancez et indiquez ${dernierLotEssaye} comme fichier de départ.`);
     } finally {
       setSauvegardePhotosEnCours(false);
       setProgressionSauvegarde('');

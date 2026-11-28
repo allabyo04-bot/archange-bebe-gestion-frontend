@@ -427,18 +427,32 @@ export default function Articles() {
   const [articleAffiche, setArticleAffiche] = useState(null);
   const [panneauGrosOuvert, setPanneauGrosOuvert] = useState(false);
   const [sauvegardePhotosEnCours, setSauvegardePhotosEnCours] = useState(false);
+  const [progressionSauvegarde, setProgressionSauvegarde] = useState('');
 
-  // Sauvegarde (ZIP) de toutes les photos des articles — administrateur.
+  // Sauvegarde de toutes les photos des articles — administrateur. Le serveur découpe en
+  // petits fichiers ZIP (lots) : on les télécharge l'un après l'autre.
   async function sauvegarderToutesLesPhotos() {
-    if (!window.confirm("Télécharger une sauvegarde de TOUTES les photos des articles (fichier ZIP) ? Cela peut prendre une à deux minutes, patientez sans fermer la page.")) return;
-    setSauvegardePhotosEnCours(true);
+    let info;
     try {
-      const date = new Date().toISOString().slice(0, 10);
-      await telechargerFichierAvecAuth('/articles/sauvegarde-photos', `photos-articles-${date}.zip`);
+      info = await appelApi('GET', '/articles/sauvegarde-photos/info');
     } catch (err) {
-      window.alert(err.message || 'Échec de la sauvegarde des photos.');
+      window.alert(err.message || 'Impossible de préparer la sauvegarde.');
+      return;
+    }
+    if (!window.confirm(`Sauvegarde de ${info.total} photos en ${info.lots} fichier(s) ZIP. Votre navigateur peut demander d'autoriser plusieurs téléchargements : acceptez. Laissez cette page ouverte jusqu'à la fin. Continuer ?`)) return;
+    setSauvegardePhotosEnCours(true);
+    const date = new Date().toISOString().slice(0, 10);
+    try {
+      for (let lot = 1; lot <= info.lots; lot += 1) {
+        setProgressionSauvegarde(`Fichier ${lot}/${info.lots}…`);
+        await telechargerFichierAvecAuth(`/articles/sauvegarde-photos?lot=${lot}`, `photos-articles-${date}-lot${lot}sur${info.lots}.zip`);
+      }
+      window.alert(`Sauvegarde terminée : ${info.lots} fichier(s) ZIP téléchargé(s) dans votre dossier Téléchargements. Vérifiez que vous avez bien ${info.lots} fichier(s) « photos-articles-${date}-lot… ».`);
+    } catch (err) {
+      window.alert(`La sauvegarde s'est arrêtée (${err.message || 'erreur'}). Les fichiers déjà téléchargés sont valables ; relancez pour tout refaire.`);
     } finally {
       setSauvegardePhotosEnCours(false);
+      setProgressionSauvegarde('');
     }
   }
 
@@ -462,7 +476,7 @@ export default function Articles() {
           )}
           {estAdmin && (
             <button onClick={sauvegarderToutesLesPhotos} disabled={sauvegardePhotosEnCours} style={styles.boutonRetour}>
-              {sauvegardePhotosEnCours ? 'Sauvegarde en cours…' : '💾 Sauvegarder les photos'}
+              {sauvegardePhotosEnCours ? `Sauvegarde ${progressionSauvegarde}` : '💾 Sauvegarder les photos'}
             </button>
           )}
           {estAdmin && (

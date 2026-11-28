@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ecouterCanal, demanderEtatActuel } from '../lib/broadcast';
+import { urlOptimisee } from '../lib/photos';
 
 // Écran destiné à faire face au client sur la borne double écran. Ne fait qu'afficher —
 // toute la logique (recherche, paiement, validation) reste côté écran vendeur, qui diffuse
@@ -67,7 +68,7 @@ export default function EcranClient() {
             {panier.map((ligne) => (
               <div key={ligne.articleId} style={styles.carteArticle}>
                 {ligne.photoUrl ? (
-                  <img src={ligne.photoUrl} alt={ligne.designation} style={styles.photoArticle} />
+                  <img src={urlOptimisee(ligne.photoUrl, 400)} alt={ligne.designation} style={styles.photoArticle} />
                 ) : (
                   <div style={styles.placeholderPhoto}>📦</div>
                 )}

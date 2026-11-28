@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { appelApi, getUtilisateur, uploaderPhotoArticle, supprimerPhotoArticle, definirPhotoPrincipaleArticle, envoyerEtRecupererHtmlAvecAuth } from '../lib/api';
+import { urlOptimisee } from '../lib/photos';
 
 export default function Articles() {
   const navigate = useNavigate();
@@ -509,7 +510,7 @@ export default function Articles() {
             </div>
             {(articleAffiche.photos?.[0]?.url || articleAffiche.photoUrl) && (
               <img
-                src={articleAffiche.photos?.[0]?.url || articleAffiche.photoUrl}
+                src={urlOptimisee(articleAffiche.photos?.[0]?.url || articleAffiche.photoUrl, 700)}
                 alt=""
                 style={{ width: '100%', maxHeight: 220, objectFit: 'contain', borderRadius: 8, marginBottom: 12 }}
               />
@@ -1150,7 +1151,7 @@ function CarteArticle({ article, onPhotoMiseAJour, onCodeBarreGenere, onModifier
     <div style={styles.carte}>
       <label style={styles.zonePhoto}>
         {article.photoUrl ? (
-          <img src={article.photoUrl} alt={article.designation} style={styles.image} />
+          <img src={urlOptimisee(article.photoUrl, 600)} alt={article.designation} loading="lazy" style={styles.image} />
         ) : (
           <div style={styles.placeholderPhoto}>
             {envoiEnCours ? 'Envoi…' : '+ Ajouter une photo'}
@@ -1170,7 +1171,7 @@ function CarteArticle({ article, onPhotoMiseAJour, onCodeBarreGenere, onModifier
           {photos.map((photo) => (
             <div key={photo.id} style={styles.miniature}>
               <img
-                src={photo.url}
+                src={urlOptimisee(photo.url, 240)}
                 alt=""
                 onClick={() => peutCompleter && !photo.estPrincipale && gererDefinirPrincipale(photo.id)}
                 style={{
@@ -1647,7 +1648,7 @@ function FormulaireArticle({ familles, articleEnEdition, onFermer, onFamillesMis
               {photos.map((photo) => (
                 <div key={photo.id} style={styles.miniatureFormulaire}>
                   <img
-                    src={photo.url}
+                    src={urlOptimisee(photo.url, 240)}
                     alt=""
                     onClick={() => !photo.estPrincipale && gererDefinirPrincipaleFormulaire(photo.id)}
                     style={{

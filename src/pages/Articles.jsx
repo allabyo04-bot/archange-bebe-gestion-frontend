@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { appelApi, getUtilisateur, uploaderPhotoArticle, supprimerPhotoArticle, definirPhotoPrincipaleArticle, envoyerEtRecupererHtmlAvecAuth } from '../lib/api';
+import { telechargerFichierAvecAuth, appelApi, getUtilisateur, uploaderPhotoArticle, supprimerPhotoArticle, definirPhotoPrincipaleArticle, envoyerEtRecupererHtmlAvecAuth } from '../lib/api';
 import { urlOptimisee } from '../lib/photos';
 
 export default function Articles() {
@@ -426,6 +426,21 @@ export default function Articles() {
 
   const [articleAffiche, setArticleAffiche] = useState(null);
   const [panneauGrosOuvert, setPanneauGrosOuvert] = useState(false);
+  const [sauvegardePhotosEnCours, setSauvegardePhotosEnCours] = useState(false);
+
+  // Sauvegarde (ZIP) de toutes les photos des articles — administrateur.
+  async function sauvegarderToutesLesPhotos() {
+    if (!window.confirm("Télécharger une sauvegarde de TOUTES les photos des articles (fichier ZIP) ? Cela peut prendre une à deux minutes, patientez sans fermer la page.")) return;
+    setSauvegardePhotosEnCours(true);
+    try {
+      const date = new Date().toISOString().slice(0, 10);
+      await telechargerFichierAvecAuth('/articles/sauvegarde-photos', `photos-articles-${date}.zip`);
+    } catch (err) {
+      window.alert(err.message || 'Échec de la sauvegarde des photos.');
+    } finally {
+      setSauvegardePhotosEnCours(false);
+    }
+  }
 
   return (
     <div style={styles.page}>
@@ -443,6 +458,11 @@ export default function Articles() {
           {estAdmin && (
             <button onClick={() => navigate('/familles')} style={styles.boutonRetour}>
               Familles &amp; sous-familles
+            </button>
+          )}
+          {estAdmin && (
+            <button onClick={sauvegarderToutesLesPhotos} disabled={sauvegardePhotosEnCours} style={styles.boutonRetour}>
+              {sauvegardePhotosEnCours ? 'Sauvegarde en cours…' : '💾 Sauvegarder les photos'}
             </button>
           )}
           {estAdmin && (

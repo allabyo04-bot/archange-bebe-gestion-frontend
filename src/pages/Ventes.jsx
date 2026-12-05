@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { appelApi, getUtilisateur } from '../lib/api';
+import AvoirsListe from './AvoirsListe';
 import { diffuserEtatPanier, diffuserVenteValidee, ecouterCanal } from '../lib/broadcast';
 import Vignette from '../lib/Vignette';
 import { normaliserTelephone } from '../lib/telephone';
@@ -1514,6 +1515,8 @@ export default function Ventes() {
               </>
             )}
           </>
+        ) : ongletActif === 'avoirs' ? (
+          <AvoirsListe />
         ) : ongletActif !== 'nouvelle' ? (
           <p style={styles.texteMuet}>Cet écran arrive dans une prochaine session.</p>
         ) : (

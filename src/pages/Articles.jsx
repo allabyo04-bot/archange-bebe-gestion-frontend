@@ -1,3 +1,4 @@
+import ApercuRetouche from '../lib/ApercuRetouche';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { telechargerFichierAvecAuth, appelApi, getUtilisateur, uploaderPhotoArticle, supprimerPhotoArticle, definirPhotoPrincipaleArticle, envoyerEtRecupererHtmlAvecAuth } from '../lib/api';
@@ -468,6 +469,7 @@ export default function Articles() {
   // interrompre et relancer, les photos déjà migrées sont ignorées.
   const [migrationEnCours, setMigrationEnCours] = useState(false);
   const [progressionMigration, setProgressionMigration] = useState('');
+  const [apercuRetoucheOuvert, setApercuRetoucheOuvert] = useState(false);
 
   async function migrerLesPhotos() {
     let info;
@@ -511,6 +513,7 @@ export default function Articles() {
 
   return (
     <div style={styles.page}>
+      {apercuRetoucheOuvert && <ApercuRetouche onFermer={() => setApercuRetoucheOuvert(false)} />}
       <div style={styles.enTete}>
         <button onClick={() => navigate('/dashboard')} style={styles.boutonRetour}>
           ← Tableau de bord
@@ -535,6 +538,11 @@ export default function Articles() {
           {estAdmin && (
             <button onClick={migrerLesPhotos} disabled={migrationEnCours} style={styles.boutonRetour}>
               {migrationEnCours ? `Migration ${progressionMigration}` : '☁️ Migrer les photos'}
+            </button>
+          )}
+          {estAdmin && (
+            <button onClick={() => setApercuRetoucheOuvert(true)} style={styles.boutonRetour}>
+              ✨ Aperçu retouche
             </button>
           )}
           {estAdmin && (

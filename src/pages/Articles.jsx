@@ -463,6 +463,52 @@ export default function Articles() {
     }
   }
 
+  // Migration des photos vers le nouvel hébergement — administrateur. Le serveur traite
+  // quelques photos à la fois ; on enchaîne les lots jusqu'à la fin. Sans risque : on peut
+  // interrompre et relancer, les photos déjà migrées sont ignorées.
+  const [migrationEnCours, setMigrationEnCours] = useState(false);
+  const [progressionMigration, setProgressionMigration] = useState('');
+
+  async function migrerLesPhotos() {
+    let info;
+    try {
+      info = await appelApi('GET', '/articles/migration-photos/info');
+    } catch (err) {
+      window.alert(err.message || 'Impossible de lire l’état de la migration.');
+      return;
+    }
+    if (!info.configure) {
+      window.alert("Le nouvel hébergement n'est pas encore configuré sur le serveur. Rien n'a été modifié.");
+      return;
+    }
+    if (info.aMigrer === 0) {
+      window.alert(`Toutes les photos (${info.total}) sont déjà sur le nouvel hébergement.`);
+      return;
+    }
+    if (!window.confirm(`${info.aMigrer} photo(s) sur ${info.total} vont être copiées vers le nouvel hébergement.\n\nLaissez cette page ouverte jusqu'à la fin (quelques minutes). Vous pouvez relancer si ça s'interrompt : rien n'est perdu.\n\nLancer la migration ?`)) return;
+    setMigrationEnCours(true);
+    let curseur = 0;
+    let faites = 0;
+    const echecs = [];
+    try {
+      for (;;) {
+        setProgressionMigration(`${faites}/${info.aMigrer}…`);
+        const r = await appelApi('POST', '/articles/migration-photos/lot', { apresId: curseur });
+        faites += r.migrees;
+        echecs.push(...r.echecs);
+        curseur = r.curseur;
+        if (r.restant === 0) break;
+      }
+      window.alert(`Migration terminée : ${faites} photo(s) copiée(s)${echecs.length ? `, ${echecs.length} en échec (relancez pour réessayer)` : ''}.`);
+    } catch (err) {
+      window.alert(`La migration s'est arrêtée (${err.message || 'erreur'}) après ${faites} photo(s). Relancez : les photos déjà copiées sont ignorées.`);
+    } finally {
+      setMigrationEnCours(false);
+      setProgressionMigration('');
+      chargerDonnees();
+    }
+  }
+
   return (
     <div style={styles.page}>
       <div style={styles.enTete}>
@@ -484,6 +530,11 @@ export default function Articles() {
           {estAdmin && (
             <button onClick={sauvegarderToutesLesPhotos} disabled={sauvegardePhotosEnCours} style={styles.boutonRetour}>
               {sauvegardePhotosEnCours ? `Sauvegarde ${progressionSauvegarde}` : '💾 Sauvegarder les photos'}
+            </button>
+          )}
+          {estAdmin && (
+            <button onClick={migrerLesPhotos} disabled={migrationEnCours} style={styles.boutonRetour}>
+              {migrationEnCours ? `Migration ${progressionMigration}` : '☁️ Migrer les photos'}
             </button>
           )}
           {estAdmin && (

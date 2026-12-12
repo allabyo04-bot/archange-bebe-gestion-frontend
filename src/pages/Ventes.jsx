@@ -44,6 +44,8 @@ function construireTicketHtml({ vente, panier, remise, totalNet, paiements, cont
 
   const paiementsHtml = paiements.map((p) => `
     <div class="ligne-total"><span>${p.mode}</span><span>${p.montant.toLocaleString('fr-FR')} F</span></div>
+    ${p.recu && p.recu > p.montant ? `<div class="ligne-total"><span>Reçu du client</span><span>${p.recu.toLocaleString('fr-FR')} F</span></div>
+    <div class="ligne-total"><span>Monnaie rendue</span><span>${(p.recu - p.montant).toLocaleString('fr-FR')} F</span></div>` : ''}
   `).join('');
 
   return `<!DOCTYPE html>
@@ -828,7 +830,9 @@ export default function Ventes() {
   function ajouterPaiement() {
     const montant = Number(montantAAjouter);
     if (!montant || montant <= 0) return;
-    setPaiements((prec) => [...prec, { mode: modeAAjouter, montant }]);
+    // Espèces : on garde le montant donné par le client pour imprimer la monnaie rendue sur le ticket.
+    const recu = modeAAjouter === 'Espèces' && montantRecu !== '' ? Number(montantRecu) : null;
+    setPaiements((prec) => [...prec, { mode: modeAAjouter, montant, ...(recu && recu > montant ? { recu } : {}) }]);
     setMontantAAjouter('');
     setMontantRecu('');
   }

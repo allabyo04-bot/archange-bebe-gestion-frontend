@@ -168,6 +168,23 @@ export default function Articles() {
     ouvrirEdition(article);
   }
 
+  // --- Articles dont le prix d'achat est à 0 (à compléter) — administrateur ---
+  const [panneauSansPrixAchatOuvert, setPanneauSansPrixAchatOuvert] = useState(false);
+  const [rechercheSansPrixAchat, setRechercheSansPrixAchat] = useState('');
+  const articlesSansPrixAchat = articles
+    .filter((a) => !(Number(a.prixAchat) > 0))
+    .filter((a) => {
+      const t = rechercheSansPrixAchat.trim().toLowerCase();
+      return !t || `${a.designation} ${a.reference}`.toLowerCase().includes(t);
+    })
+    .sort((x, y) => String(x.designation).localeCompare(String(y.designation), 'fr'));
+  const totalSansPrixAchat = articles.filter((a) => !(Number(a.prixAchat) > 0)).length;
+
+  function choisirArticleSansPrixAchat(article) {
+    setPanneauSansPrixAchatOuvert(false);
+    ouvrirEdition(article);
+  }
+
   // --- Rechercher un article par son prix de vente exact ---
   const [panneauPrixOuvert, setPanneauPrixOuvert] = useState(false);
   const [recherchePrix, setRecherchePrix] = useState('');
@@ -561,6 +578,11 @@ export default function Articles() {
           <button onClick={ouvrirPanneauPrix} style={styles.boutonRetour}>
             🔍 Rechercher par prix
           </button>
+          {estAdmin && (
+            <button onClick={() => { setRechercheSansPrixAchat(''); setPanneauSansPrixAchatOuvert(true); }} style={styles.boutonRetour}>
+              💰 Articles sans prix d'achat
+            </button>
+          )}
           <button onClick={ouvrirPanneauListe} style={styles.boutonRetour}>
             🖨️ Imprimer une liste (par nom)
           </button>
@@ -934,6 +956,49 @@ export default function Articles() {
 
             <div style={styles.boutonsFormulaire}>
               <button type="button" onClick={() => setPanneauPrixOuvert(false)} style={styles.boutonAnnuler}>
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {estAdmin && panneauSansPrixAchatOuvert && (
+        <div style={styles.overlay} onClick={() => setPanneauSansPrixAchatOuvert(false)}>
+          <div style={styles.panneauEtiquettes} onClick={(e) => e.stopPropagation()}>
+            <h2 style={styles.titreFormulaire}>Articles sans prix d'achat</h2>
+            <p style={{ fontSize: 13, color: 'var(--brown-soft)', marginTop: -8 }}>
+              {totalSansPrixAchat} article(s) ont un prix d'achat à 0. Clique sur un article pour ouvrir sa fiche et saisir le prix d'achat.
+            </p>
+
+            <input
+              autoFocus
+              style={styles.champQuantite2}
+              placeholder="Filtrer par nom ou référence…"
+              value={rechercheSansPrixAchat}
+              onChange={(e) => setRechercheSansPrixAchat(e.target.value)}
+            />
+
+            <div style={{ ...styles.listeEtiquettes, maxHeight: 360, overflowY: 'auto' }}>
+              {articlesSansPrixAchat.map((a) => (
+                <div
+                  key={a.id}
+                  style={{ ...styles.ligneEtiquette, cursor: 'pointer' }}
+                  onClick={() => choisirArticleSansPrixAchat(a)}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{a.designation}</div>
+                    <div style={{ fontSize: 12, color: 'var(--brown-soft)' }}>{a.reference} — Stock : {a.stockActuel ?? '—'}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {articlesSansPrixAchat.length === 0 && (
+              <p style={{ color: 'var(--brown-soft)', fontSize: 13 }}>Aucun article trouvé.</p>
+            )}
+
+            <div style={styles.boutonsFormulaire}>
+              <button type="button" onClick={() => setPanneauSansPrixAchatOuvert(false)} style={styles.boutonAnnuler}>
                 Fermer
               </button>
             </div>
